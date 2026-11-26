@@ -147,12 +147,11 @@ while (!exit)
             Console.WriteLine("Завершення роботи");
             break;
         case "0":
-            exit = true;
-            Console.WriteLine("Завершення роботи");
-            break;
-        default:
-            Console.WriteLine("Команди не існує.");
-            break;
+            clinic.Tracker.PrintSummary();
+            clinic.Tracker.SaveSummary();
+            clinic.Session.Save(clinic);
+            Console.WriteLine("Сесію збережено. До побачення!");
+            return;
     }
 }
 
