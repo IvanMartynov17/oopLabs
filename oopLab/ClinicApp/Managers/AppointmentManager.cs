@@ -13,6 +13,9 @@ public class AppointmentManager
     private PatientManager _patients;
     private DoctorManager _doctors;
     public event EventHandler<AppointmentEventArgs>? AppointmentBooked;
+    public event EventHandler<AppointmentEventArgs>? AppointmentCancelled;
+    public event EventHandler<AppointmentEventArgs>? AppointmentCompleted;
+    public event EventHandler<AppointmentEventArgs>? UrgentAppointmentBooked;
 
     public int Count
     {
@@ -74,7 +77,16 @@ public class AppointmentManager
             return false;
         }
 
-        return found.Cancel(reason);
+        if (found.Cancel(reason))
+        {
+            AppointmentCancelled?.Invoke(
+                this,
+                new AppointmentEventArgs(found.Id, found.PatientId, found.DoctorId, found.ScheduledAt, reason)
+            );
+            return true;
+        }
+
+        return false;
     }
 
     public bool Complete(int id)
@@ -85,7 +97,16 @@ public class AppointmentManager
             return false;
         }
 
-        return found.Complete();
+        if (found.Complete())
+        {
+            AppointmentCompleted?.Invoke(
+                this,
+                new AppointmentEventArgs(found.Id, found.PatientId, found.DoctorId, found.ScheduledAt)
+            );
+            return true;
+        }
+
+        return false;
     }
 
     public Appointment[] GetByPatient(int patientId)
@@ -214,15 +235,19 @@ public class AppointmentManager
         return copy;
     }
     
-    public static int CancelAll(ICancellable[] items, string reason = "")
+    public int CancelAll(Appointment[] items, string reason = "")
     {
         int cancelledCount = 0;
 
-        foreach (var item in items)
+        foreach (Appointment item in items)
         {
             if (item.Cancel(reason))
             {
                 cancelledCount++;
+                AppointmentCancelled?.Invoke(
+                    this,
+                    new AppointmentEventArgs(item.Id, item.PatientId, item.DoctorId, item.ScheduledAt, reason)
+                );
             }
         }
 
@@ -259,16 +284,16 @@ public class AppointmentManager
 
         Console.WriteLine($"Запис [{appointment.Id}] створено (Терміновий): {patient.FullName} → {doctor.FullName} о {scheduledAt:dd.MM.yyyy HH:mm}");
         
-        AppointmentBooked?.Invoke(
-            this,
-            new AppointmentEventArgs(
-                appointment.Id,
-                appointment.PatientId,
-                appointment.DoctorId,
-                appointment.ScheduledAt,
-                urgencyNote
-            )
+        var args = new AppointmentEventArgs(
+            appointment.Id,
+            appointment.PatientId,
+            appointment.DoctorId,
+            appointment.ScheduledAt,
+            urgencyNote
         );
+        
+        AppointmentBooked?.Invoke(this, args);
+        UrgentAppointmentBooked?.Invoke(this, args);
 
         return appointment;
     }

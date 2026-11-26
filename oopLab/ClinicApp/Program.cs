@@ -26,11 +26,8 @@ Patient p2 = new Patient("Олена", "Коваль", new DateTime(1993, 9, 10)
 Patient p3 = new Patient("Максим", "Бойко", new DateTime(2010, 8, 9), "O+", BloodType.ONegative, "0933456789", "");
 
 clinic.Patients.Add(p1);
-clinic.Logger.LogInfo($"Додано пацієнта #{p1.Id}: {p1.FullName}");
 clinic.Patients.Add(p2);
-clinic.Logger.LogInfo($"Додано пацієнта #{p2.Id}: {p2.FullName}");
 clinic.Patients.Add(p3);
-clinic.Logger.LogInfo($"Додано пацієнта #{p3.Id}: {p3.FullName}");
 
 Doctor d1 = new Doctor("Олег", "Сидоренко", Speciality.Cardiology, "LIC-001", "0441234567", 8, 16);
 Doctor d2 = new Doctor("Наталія", "Мороз", Speciality.Neurology, "LIC-002", "0442345678", 9, 18);
@@ -65,6 +62,8 @@ clinic.Logger.LogInfo($"Запис #{app2.Id} створено: пацієнт #
 
 SpecialistAppointment app3 = clinic.Appointments.BookSpecialist(p3.Id, d3.Id, DateTime.Today.AddDays(1).AddHours(12), "кардіологія", 60);
 clinic.Logger.LogInfo($"Запис #{app3.Id} створено: пацієнт #{p3.Id} → лікар #{d3.Id}");
+
+clinic.Appointments.Book(p1.Id, d1.Id, DateTime.Today.AddDays(1).AddHours(10));
 
 if (clinic.Session.Exists())
 {
@@ -392,7 +391,6 @@ static void BillingMenu(Clinic clinic)
                 if (clinic.Billing.PayAppointment(appointmentId))
                 {
                     Console.WriteLine($"Запис [{appointmentId}] оплачено.");
-                    clinic.Logger.LogInfo($"Оплачено запис #{appointmentId}");
                 }
                 else
                 {
@@ -475,13 +473,9 @@ static void CancelAllPatientAppointmentsUI(Clinic clinic)
     string reason = Console.ReadLine() ?? "";
 
     Appointment[] patientAppointments = clinic.Appointments.GetByPatient(patientId);
-    int cancelledCount = AppointmentManager.CancelAll(patientAppointments, reason);
+    int cancelledCount = clinic.Appointments.CancelAll(patientAppointments, reason);
 
     Console.WriteLine($"Скасовано записів: {cancelledCount}");
-    if(cancelledCount > 0)
-    {
-        clinic.Logger.LogInfo($"Скасовано записів пацієнта #{patientId}: {cancelledCount}");
-    }
 }
 
 static void ShowDoctorAvailableSlotsUI(Clinic clinic)
