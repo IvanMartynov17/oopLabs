@@ -1,6 +1,7 @@
 ﻿using ClinicApp.Models;
 using ClinicApp.Enums;
 using ClinicApp.Interfaces;
+using ClinicApp.Events;
 
 namespace ClinicApp.Managers;
 public class AppointmentManager
@@ -11,6 +12,7 @@ public class AppointmentManager
 
     private PatientManager _patients;
     private DoctorManager _doctors;
+    public event EventHandler<AppointmentEventArgs>? AppointmentBooked;
 
     public int Count
     {
@@ -50,6 +52,17 @@ public class AppointmentManager
         _count++;
 
         Console.WriteLine($"Запис [{appointment.Id}] створено: {patient.FullName} → {doctor.FullName} о {scheduledAt:dd.MM.yyyy HH:mm}");
+        
+        AppointmentBooked?.Invoke(
+            this,
+            new AppointmentEventArgs(
+                appointment.Id,
+                appointment.PatientId,
+                appointment.DoctorId,
+                appointment.ScheduledAt
+            )
+        );
+        
         return true;
     }
 
@@ -245,6 +258,18 @@ public class AppointmentManager
         _count++;
 
         Console.WriteLine($"Запис [{appointment.Id}] створено (Терміновий): {patient.FullName} → {doctor.FullName} о {scheduledAt:dd.MM.yyyy HH:mm}");
+        
+        AppointmentBooked?.Invoke(
+            this,
+            new AppointmentEventArgs(
+                appointment.Id,
+                appointment.PatientId,
+                appointment.DoctorId,
+                appointment.ScheduledAt,
+                urgencyNote
+            )
+        );
+
         return appointment;
     }
 
@@ -276,6 +301,18 @@ public class AppointmentManager
         _count++;
 
         Console.WriteLine($"Запис [{appointment.Id}] створено (Спеціаліст): {patient.FullName} → {doctor.FullName} о {scheduledAt:dd.MM.yyyy HH:mm}");
+        
+        AppointmentBooked?.Invoke(
+            this,
+            new AppointmentEventArgs(
+                appointment.Id,
+                appointment.PatientId,
+                appointment.DoctorId,
+                appointment.ScheduledAt,
+                topic
+            )
+        );
+        
         return appointment;
     }
     
@@ -362,4 +399,5 @@ public class AppointmentManager
 
         Console.WriteLine(line);
     }
+    
 }

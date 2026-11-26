@@ -8,11 +8,18 @@ using ClinicApp.Managers;
 using ClinicApp.Utils;
 using ClinicApp.Comparators;
 using ClinicApp.Interfaces;
+using ClinicApp.Events;
 using System.Collections.Generic;
 
 Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
 
 Clinic clinic = new Clinic("Медична Клініка");
+clinic.Appointments.AppointmentBooked += OnAppointmentBookedConsole;
+
+void OnAppointmentBookedConsole(object? sender, AppointmentEventArgs e)
+{
+    Console.WriteLine($"  [EVENT] Запис #{e.AppointmentId} створено: пацієнт #{e.PatientId} → лікар #{e.DoctorId}, {e.ScheduledAt:dd.MM.yyyy HH:mm}");
+}
 
 Patient p1 = new Patient("Іван", "Петренко", new DateTime(1985, 8, 9), "A+", BloodType.APositive, "0501234567", "");
 Patient p2 = new Patient("Олена", "Коваль", new DateTime(1993, 9, 10), "B-", BloodType.BNegative, "0672345678", "");
@@ -87,6 +94,7 @@ while (!exit)
     Console.WriteLine("||  8. Аналітика                                ||");
     Console.WriteLine("||  9. Плани лікування - рефлексія, атрибути    ||");
     Console.WriteLine("|| 10. Файли                                    ||");
+    Console.WriteLine("|| 11. Збереження сессії                        ||");
     Console.WriteLine("||  0. Вийти                                    ||");
     Console.WriteLine("==================================================");
     Console.Write("Оберіть команду: ");
@@ -125,6 +133,19 @@ while (!exit)
             break;
         case "10":
             FilesMenu(clinic);
+            break;
+        case "11":
+            Console.Write("Зберегти сесію? (y/n): ");
+            string? saveChoice = Console.ReadLine()?.Trim().ToLowerInvariant();
+            if (saveChoice == "y")
+            {
+                clinic.Session.Save(clinic);
+                Console.WriteLine("Сесію збережено.");
+                clinic.Logger.LogInfo("Сесію пацієнтів збережено у файл.");
+            }
+
+            exit = true;
+            Console.WriteLine("Завершення роботи");
             break;
         case "0":
             exit = true;
