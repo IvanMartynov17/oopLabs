@@ -1,5 +1,6 @@
 ﻿using ClinicApp.Models;
 using ClinicApp.Enums;
+using ClinicApp.Events;
 namespace ClinicApp.Managers;
 
 public class PatientManager
@@ -7,6 +8,8 @@ public class PatientManager
     private const int MaxPatients = 100;
     private readonly List<Patient> _patients = new List<Patient>();
     public int Count => _patients.Count;
+    
+    public event EventHandler<PatientEventArgs>? PatientAdded;
 
 
     public Patient this[int index]
@@ -44,6 +47,7 @@ public class PatientManager
     {
         _patients.Add(patient);
         Console.WriteLine($"Пацієнта: {patient.FirstName} {patient.LastName} додано.");
+        PatientAdded?.Invoke(this, new PatientEventArgs(patient.Id, patient.FullName));
     }
 
     public Patient? FindById(int id)

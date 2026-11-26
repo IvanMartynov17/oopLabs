@@ -8,22 +8,26 @@ using ClinicApp.Managers;
 using ClinicApp.Utils;
 using ClinicApp.Comparators;
 using ClinicApp.Interfaces;
+using ClinicApp.Events;
 using System.Collections.Generic;
 
 Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
 
 Clinic clinic = new Clinic("Медична Клініка");
+clinic.Appointments.AppointmentBooked += OnAppointmentBookedConsole;
+
+void OnAppointmentBookedConsole(object? sender, AppointmentEventArgs e)
+{
+    Console.WriteLine($"  [EVENT] Запис #{e.AppointmentId} створено: пацієнт #{e.PatientId} → лікар #{e.DoctorId}, {e.ScheduledAt:dd.MM.yyyy HH:mm}");
+}
 
 Patient p1 = new Patient("Іван", "Петренко", new DateTime(1985, 8, 9), "A+", BloodType.APositive, "0501234567", "");
 Patient p2 = new Patient("Олена", "Коваль", new DateTime(1993, 9, 10), "B-", BloodType.BNegative, "0672345678", "");
 Patient p3 = new Patient("Максим", "Бойко", new DateTime(2010, 8, 9), "O+", BloodType.ONegative, "0933456789", "");
 
 clinic.Patients.Add(p1);
-clinic.Logger.LogInfo($"Додано пацієнта #{p1.Id}: {p1.FullName}");
 clinic.Patients.Add(p2);
-clinic.Logger.LogInfo($"Додано пацієнта #{p2.Id}: {p2.FullName}");
 clinic.Patients.Add(p3);
-clinic.Logger.LogInfo($"Додано пацієнта #{p3.Id}: {p3.FullName}");
 
 Doctor d1 = new Doctor("Олег", "Сидоренко", Speciality.Cardiology, "LIC-001", "0441234567", 8, 16);
 Doctor d2 = new Doctor("Наталія", "Мороз", Speciality.Neurology, "LIC-002", "0442345678", 9, 18);
@@ -59,6 +63,8 @@ clinic.Logger.LogInfo($"Запис #{app2.Id} створено: пацієнт #
 SpecialistAppointment app3 = clinic.Appointments.BookSpecialist(p3.Id, d3.Id, DateTime.Today.AddDays(1).AddHours(12), "кардіологія", 60);
 clinic.Logger.LogInfo($"Запис #{app3.Id} створено: пацієнт #{p3.Id} → лікар #{d3.Id}");
 
+clinic.Appointments.Book(p1.Id, d1.Id, DateTime.Today.AddDays(1).AddHours(10));
+
 if (clinic.Session.Exists())
 {
     Console.Write("Знайдено збережену сесію. Завантажити? (y/n): ");
@@ -87,6 +93,7 @@ while (!exit)
     Console.WriteLine("||  8. Аналітика                                ||");
     Console.WriteLine("||  9. Плани лікування - рефлексія, атрибути    ||");
     Console.WriteLine("|| 10. Файли                                    ||");
+    Console.WriteLine("|| 11. Збереження сессії                        ||");
     Console.WriteLine("||  0. Вийти                                    ||");
     Console.WriteLine("==================================================");
     Console.Write("Оберіть команду: ");
@@ -126,13 +133,25 @@ while (!exit)
         case "10":
             FilesMenu(clinic);
             break;
-        case "0":
+        case "11":
+            Console.Write("Зберегти сесію? (y/n): ");
+            string? saveChoice = Console.ReadLine()?.Trim().ToLowerInvariant();
+            if (saveChoice == "y")
+            {
+                clinic.Session.Save(clinic);
+                Console.WriteLine("Сесію збережено.");
+                clinic.Logger.LogInfo("Сесію пацієнтів збережено у файл.");
+            }
+
             exit = true;
             Console.WriteLine("Завершення роботи");
             break;
-        default:
-            Console.WriteLine("Команди не існує.");
-            break;
+        case "0":
+            clinic.Tracker.PrintSummary();
+            clinic.Tracker.SaveSummary();
+            clinic.Session.Save(clinic);
+            Console.WriteLine("Сесію збережено. До побачення!");
+            return;
     }
 }
 
@@ -371,7 +390,6 @@ static void BillingMenu(Clinic clinic)
                 if (clinic.Billing.PayAppointment(appointmentId))
                 {
                     Console.WriteLine($"Запис [{appointmentId}] оплачено.");
-                    clinic.Logger.LogInfo($"Оплачено запис #{appointmentId}");
                 }
                 else
                 {
@@ -454,13 +472,9 @@ static void CancelAllPatientAppointmentsUI(Clinic clinic)
     string reason = Console.ReadLine() ?? "";
 
     Appointment[] patientAppointments = clinic.Appointments.GetByPatient(patientId);
-    int cancelledCount = AppointmentManager.CancelAll(patientAppointments, reason);
+    int cancelledCount = clinic.Appointments.CancelAll(patientAppointments, reason);
 
     Console.WriteLine($"Скасовано записів: {cancelledCount}");
-    if(cancelledCount > 0)
-    {
-        clinic.Logger.LogInfo($"Скасовано записів пацієнта #{patientId}: {cancelledCount}");
-    }
 }
 
 static void ShowDoctorAvailableSlotsUI(Clinic clinic)
