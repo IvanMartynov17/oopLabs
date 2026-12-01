@@ -10,6 +10,7 @@ using ClinicApp.Comparators;
 using ClinicApp.Interfaces;
 using ClinicApp.Events;
 using System.Collections.Generic;
+using System.Linq;
 
 Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
 
@@ -94,6 +95,7 @@ while (!exit)
     Console.WriteLine("||  9. Плани лікування - рефлексія, атрибути    ||");
     Console.WriteLine("|| 10. Файли                                    ||");
     Console.WriteLine("|| 11. Збереження сессії                        ||");
+    Console.WriteLine("|| 12. Звіти                                    ||");
     Console.WriteLine("||  0. Вийти                                    ||");
     Console.WriteLine("==================================================");
     Console.Write("Оберіть команду: ");
@@ -146,6 +148,9 @@ while (!exit)
             exit = true;
             Console.WriteLine("Завершення роботи");
             break;
+        case "12":
+            ReportsMenu(clinic);
+            break;
         case "0":
             clinic.Tracker.PrintSummary();
             clinic.Tracker.SaveSummary();
@@ -154,6 +159,147 @@ while (!exit)
             return;
     }
 }
+
+void ReportsMenu(Clinic clinic1)
+{
+    while (true)
+        {
+            Console.WriteLine("\n-- Звіти -------------------");
+            Console.WriteLine("1. Спеціальності");
+            Console.WriteLine("2. Найзавантаженіший лікар");
+            Console.WriteLine("3. Пацієнти з кількома візитами");
+            Console.WriteLine("4. Топ-3 лікарів за виручкою");
+            Console.WriteLine("5. Чи є термінові записи");
+            Console.WriteLine("6. Активні спеціальності");
+            Console.WriteLine("7. Виручка по місяцях");
+            Console.WriteLine("0. Назад");
+            Console.Write("Оберіть: ");
+
+            string? choice = Console.ReadLine()?.Trim();
+
+            switch (choice)
+            {
+                case "1":
+                {
+                    var stats = clinic.Reports.GetSpecialityStats().ToList();
+                    if (stats.Count == 0)
+                    {
+                        Console.WriteLine("Дані відсутні.");
+                    }
+                    else
+                    {
+                        foreach (var item in stats)
+                        {
+                            Console.WriteLine($"  {item}");
+                        }
+                    }
+
+                    break;
+                }
+
+                case "2":
+                {
+                    string? busiest = clinic.Reports.FindBusiestDoctorName();
+                    Console.WriteLine($"Найзавантаженіший лікар: {busiest ?? "немає лікарів"}");
+                    break;
+                }
+
+                case "3":
+                {
+                    Console.Write("Мінімальна кількість візитів: ");
+                    if (!int.TryParse(Console.ReadLine(), out int minVisits) || minVisits < 1)
+                    {
+                        Console.WriteLine("Некоректне число.");
+                        break;
+                    }
+
+                    var patients = clinic.Reports.GetPatientsWithMultipleVisits(minVisits).ToList();
+                    if (patients.Count == 0)
+                    {
+                        Console.WriteLine($"Немає пацієнтів із кількістю візитів >= {minVisits}.");
+                    }
+                    else
+                    {
+                        foreach (var name in patients)
+                        {
+                            Console.WriteLine($"  {name}");
+                        }
+                    }
+
+                    break;
+                }
+
+                case "4":
+                {
+                    var topEarners = clinic.Reports.GetTopEarners(3).ToList();
+                    if (topEarners.Count == 0)
+                    {
+                        Console.WriteLine("Дані відсутні.");
+                    }
+                    else
+                    {
+                        int rank = 1;
+                        foreach (var doc in topEarners)
+                        {
+                            Console.WriteLine($"  {rank++}. {doc.FullName} — {doc.TotalRevenue:F2} грн");
+                        }
+                    }
+
+                    break;
+                }
+
+                case "5":
+                {
+                    bool hasUrgent = clinic.Reports.HasAnyUrgentAppointments();
+                    Console.WriteLine($"Термінові записи: {(hasUrgent ? "Так" : "Ні")}");
+                    break;
+                }
+
+                case "6":
+                {
+                    var activeSpecs = clinic.Reports.GetActiveSpecialities().ToList();
+                    if (activeSpecs.Count == 0)
+                    {
+                        Console.WriteLine("Активних спеціальностей немає.");
+                    }
+                    else
+                    {
+                        foreach (var spec in activeSpecs)
+                        {
+                            Console.WriteLine($"  {ClinicFormatter.FormatSpeciality(spec)}");
+                        }
+                    }
+
+                    break;
+                }
+
+                case "7":
+                {
+                    var monthly = clinic.Reports.GetMonthlyRevenue().ToList();
+                    if (monthly.Count == 0)
+                    {
+                        Console.WriteLine("Дані про виручку відсутні.");
+                    }
+                    else
+                    {
+                        foreach (var m in monthly)
+                        {
+                            Console.WriteLine($"  {m.Year}/{m.Month:D2} — {m.Total:F2} грн");
+                        }
+                    }
+
+                    break;
+                }
+
+                case "0":
+                    return;
+
+                default:
+                    Console.WriteLine("Невідомий пункт меню.");
+                    break;
+            }
+        }
+    }
 
 static void FilesMenu(Clinic clinic)
 {
@@ -1069,5 +1215,6 @@ static void ChangeTreatmentPlanStatus(Clinic clinic, string action)
         Console.WriteLine($"Неможливо виконати перехід зі статусу {plan.Status}.");
     }
 }
+
 
 
